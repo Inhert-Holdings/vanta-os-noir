@@ -1,0 +1,23 @@
+{
+  "name": "vanta",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "format": "prettier -w .",
+    "reset:db": "pnpm --filter @vanta/server db:reset"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.2",
+    "turbo": "^2.2.3",
+    "typescript": "^5.4.5"
+  },
+  "pnpm": {
+    "overrides": {
+      "react": "18.2.0",
+      "react-dom": "18.2.0"
+    }
+  }
+}

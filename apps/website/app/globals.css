@@ -1,0 +1,19 @@
+@import "@vanta/ui/styles/globals.css";
+
+:root {
+  --site-gold: #f6c344;
+  --site-ember: #f25f4c;
+  --site-ink: #0d121c;
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 20%, rgba(127, 177, 255, 0.08), transparent 30%),
+    radial-gradient(circle at 70% 18%, rgba(242, 95, 76, 0.12), transparent 36%),
+    radial-gradient(circle at 48% 76%, rgba(45, 212, 160, 0.12), transparent 32%),
+    linear-gradient(135deg, rgba(8, 10, 18, 0.96), rgba(16, 20, 30, 0.94) 50%, rgba(18, 14, 24, 0.93));
+}
+
+a:hover {
+  color: var(--site-gold);
+}

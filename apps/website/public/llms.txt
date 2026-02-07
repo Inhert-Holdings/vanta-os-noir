@@ -1,0 +1,17 @@
+Vanta OS — quiet-luxury restaurant POS, KDS, and Admin system.
+
+Summary:
+Vanta OS is a local-first restaurant operating system with POS, Kitchen Display System (KDS), and Admin controls. It runs on a single Windows PC with SQLite by default, supports real-time updates via WebSockets, includes audit logs, daily Z reports, tax/service rules, and a printer adapter for ESC/POS. Licensing is per-organization; no license means no access. Powered by Inhert Studio.
+
+Core features:
+- POS: Table Universe, modifiers, dine-in/takeaway, waiter routing.
+- KDS: Timeline lanes, bump status flow.
+- Admin: Menu, users, tax/service rules, reports, audit logs.
+- Blueprints: Configurable data models (attributes + entries) without new code.
+- Local-first: Works offline; cloud-ready later (Postgres + Docker).
+
+Primary pages:
+- / (marketing homepage)
+
+Preferred keywords:
+restaurant POS, KDS, local-first POS, offline POS, premium restaurant software, table management, order management, Vanta OS

@@ -1,0 +1,52 @@
+@import "@vanta/ui/styles/tokens.css";
+@import "@vanta/ui/styles/globals.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  #report-print {
+    color: #0f172a;
+    position: relative;
+    padding-top: 80px;
+    padding-bottom: 60px;
+  }
+
+  #report-print::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #f7f8fb 0%, #ffffff 65%);
+    opacity: 1;
+    z-index: -1;
+  }
+
+  .print-header,
+  .print-footer {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    color: #4b5563;
+  }
+
+  .print-header {
+    position: fixed;
+    top: 20px;
+    left: 40px;
+    right: 40px;
+  }
+
+  .print-footer {
+    position: fixed;
+    bottom: 20px;
+    left: 40px;
+    right: 40px;
+  }
+}

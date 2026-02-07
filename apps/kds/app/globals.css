@@ -1,0 +1,6 @@
+@import "@vanta/ui/styles/tokens.css";
+@import "@vanta/ui/styles/globals.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

@@ -1,0 +1,33 @@
+node_modules
+.pnpm-debug.log
+.turbo
+.next
+dist
+coverage
+*.log
+.env
+.env.*
+!.env.example
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode
+
+# Prisma
+apps/server/dev.db
+apps/server/prisma/dev.db
+apps/server/prisma/dev.db-journal
+
+# Mobile (React Native)
+apps/VantaMobile/android/.gradle
+apps/VantaMobile/android/app/build
+apps/VantaMobile/android/build
+apps/VantaMobile/ios/Pods
+apps/VantaMobile/ios/build
+apps/VantaMobile/ios/DerivedData
+
+# Expo demo app
+apps/mobile/.expo
+apps/mobile/android
+apps/mobile/ios

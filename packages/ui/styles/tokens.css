@@ -1,0 +1,38 @@
+:root {
+  --vanta-obsidian: #0d121c;
+  --vanta-obsidian-soft: #111927;
+
+  /* premium glass panels: charcoal to midnight with subtle amber lift */
+  --vanta-panel: linear-gradient(145deg, rgba(21, 27, 39, 0.78), rgba(18, 23, 33, 0.82));
+  --vanta-panel-strong: linear-gradient(145deg, rgba(16, 20, 30, 0.92), rgba(28, 18, 26, 0.9));
+
+  --vanta-border: rgba(255, 255, 255, 0.12);
+  --vanta-border-strong: rgba(255, 255, 255, 0.24);
+  --vanta-glow: rgba(255, 138, 76, 0.28);
+
+  --vanta-accent: #f25f4c; /* ember coral */
+  --vanta-accent-strong: #ff7b63;
+  --vanta-success: #2dd4a0;
+  --vanta-warning: #f6c344;
+  --vanta-danger: #ef4e6e;
+  --vanta-info: #7fb1ff;
+
+  --vanta-text: #f5f7fb;
+  --vanta-text-muted: #c8d0e0;
+
+  --vanta-radius-sm: 9px;
+  --vanta-radius-md: 14px;
+  --vanta-radius-lg: 20px;
+  --vanta-radius-xl: 28px;
+
+  --vanta-shadow-lg: 0 32px 90px rgba(4, 6, 10, 0.55);
+  --vanta-shadow-soft: 0 20px 60px rgba(4, 6, 10, 0.4);
+
+  --vanta-blur: 16px;
+  --vanta-motion-fast: 140ms;
+  --vanta-motion-base: 230ms;
+  --vanta-motion-slow: 380ms;
+
+  --font-body: "Manrope", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Roboto", sans-serif;
+  --font-display: "Playfair Display", "Cormorant Garamond", serif;
+}
