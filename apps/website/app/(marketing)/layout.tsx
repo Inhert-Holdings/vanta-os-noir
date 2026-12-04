@@ -16,6 +16,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
             <a href="/platform">Platform</a>
             <a href="/modules">Modules</a>
             <a href="/workflow">Workflow</a>
+            <a href="/dashboard">Dashboard</a>
             <a href="/pricing">Pricing</a>
             <a href="/contact">Contact</a>
           </div>

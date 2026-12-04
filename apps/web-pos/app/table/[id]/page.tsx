@@ -41,6 +41,14 @@ export default function TableOrderPage() {
   const [taxRule, setTaxRule] = useState<TaxRule | null>(null);
   const [serviceRule, setServiceRule] = useState<ServiceRule | null>(null);
   const [tableName, setTableName] = useState<string | null>(null);
+  const [approval, setApproval] = useState<{
+    reason: string;
+    resolve: (value: boolean) => void;
+    action: (code: string) => Promise<boolean>;
+  } | null>(null);
+  const [passcode, setPasscode] = useState("");
+  const [passcodeError, setPasscodeError] = useState<string | null>(null);
+  const [approvalBusy, setApprovalBusy] = useState(false);
 
   const selectedItem = useMemo(() => {
     return menu.flatMap((category) => category.items).find((item) => item.id === selectedItemId) ?? null;
@@ -130,6 +138,42 @@ export default function TableOrderPage() {
     }
   }
 
+  function requestApproval(reason: string, action: (code: string) => Promise<boolean>) {
+    return new Promise<boolean>((resolve) => {
+      setPasscode("");
+      setPasscodeError(null);
+      setApproval({ reason, resolve, action });
+    });
+  }
+
+  async function handleApproval() {
+    if (!approval) return;
+    const trimmed = passcode.trim();
+    if (!trimmed) {
+      setPasscodeError("Enter the super admin passcode.");
+      return;
+    }
+    setApprovalBusy(true);
+    const ok = await approval.action(trimmed);
+    setApprovalBusy(false);
+    if (ok) {
+      approval.resolve(true);
+      setApproval(null);
+      setPasscode("");
+      setPasscodeError(null);
+    } else {
+      setPasscodeError("Invalid passcode. Try again.");
+    }
+  }
+
+  function cancelApproval() {
+    if (!approval) return;
+    approval.resolve(false);
+    setApproval(null);
+    setPasscode("");
+    setPasscodeError(null);
+  }
+
   async function addItem() {
     if (!selectedItem) return;
     const activeOrder = await ensureOrder();
@@ -154,16 +198,33 @@ export default function TableOrderPage() {
 
   async function updateItem(item: OrderItem, qty: number) {
     if (!order) return;
-    if (qty <= 0) {
-      await apiFetch(`/orders/${order.id}/items/${item.id}`, { method: "DELETE" });
+    const requiresApproval = qty <= 0 || qty < item.qty;
+    if (requiresApproval) {
+      const approved = await requestApproval("Approve item void/reduction", async (code) => {
+        const res =
+          qty <= 0
+            ? await apiFetch(`/orders/${order.id}/items/${item.id}`, {
+                method: "DELETE",
+                headers: { "x-super-passcode": code }
+              })
+            : await apiFetch(`/orders/${order.id}/items/${item.id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json", "x-super-passcode": code },
+                body: JSON.stringify({ qty })
+              });
+        if (res.status === 401) return false;
+        await refreshOrder();
+        return true;
+      });
+      if (!approved) return;
     } else {
       await apiFetch(`/orders/${order.id}/items/${item.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ qty })
       });
+      refreshOrder();
     }
-    refreshOrder();
   }
 
   async function sendToKitchen() {
@@ -183,14 +244,32 @@ export default function TableOrderPage() {
   }
 
   async function setOrderTypeRemote(type: OrderType) {
-    setOrderType(type);
     if (order) {
-      await apiFetch(`/orders/${order.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderType: type })
-      });
-      refreshOrder();
+      const requiresApproval = order.items.length > 0 && order.orderType !== type;
+      if (requiresApproval) {
+        const approved = await requestApproval("Approve order type change", async (code) => {
+          const res = await apiFetch(`/orders/${order.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", "x-super-passcode": code },
+            body: JSON.stringify({ orderType: type })
+          });
+          if (res.status === 401) return false;
+          await refreshOrder();
+          return true;
+        });
+        if (!approved) return;
+        setOrderType(type);
+      } else {
+        await apiFetch(`/orders/${order.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderType: type })
+        });
+        setOrderType(type);
+        refreshOrder();
+      }
+    } else {
+      setOrderType(type);
     }
   }
 
@@ -416,6 +495,53 @@ export default function TableOrderPage() {
           </motion.aside>
         </AnimatePresence>
       </div>
+
+      <AnimatePresence>
+        {approval ? (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={cancelApproval}
+          >
+            <motion.div
+              className="w-full max-w-md rounded-2xl border border-white/15 bg-[color:var(--vanta-panel-strong)] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.45)]"
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="text-[10px] font-mono uppercase tracking-widest text-white/50">
+                Super Admin Approval
+              </div>
+              <h3 className="mt-3 text-2xl font-semibold">Authorization Required</h3>
+              <p className="mt-2 text-sm text-white/70">{approval.reason}</p>
+              <div className="mt-5 space-y-3">
+                <input
+                  value={passcode}
+                  onChange={(event) => setPasscode(event.target.value)}
+                  placeholder="Enter passcode"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/40"
+                  type="password"
+                />
+                {passcodeError ? (
+                  <div className="text-xs text-[color:var(--vanta-danger)]">{passcodeError}</div>
+                ) : null}
+              </div>
+              <div className="mt-6 flex items-center justify-end gap-3">
+                <GlowButton tone="ghost" onClick={cancelApproval} disabled={approvalBusy}>
+                  Cancel
+                </GlowButton>
+                <GlowButton tone="accent" onClick={handleApproval} disabled={approvalBusy}>
+                  Approve
+                </GlowButton>
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

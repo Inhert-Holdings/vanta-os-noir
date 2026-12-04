@@ -56,3 +56,20 @@ export async function requireUserFromHeaders(
 
   return user;
 }
+
+export function requireSuperPasscode(headers: HeaderBag, options?: { allowSuperAdmin?: boolean; isSuperAdmin?: boolean }) {
+  if (options?.allowSuperAdmin && options.isSuperAdmin) {
+    return;
+  }
+  const configured =
+    process.env.SUPER_ADMIN_PASSCODE ??
+    process.env.VANTA_SUPER_ADMIN_PASSCODE ??
+    "";
+  if (!configured) {
+    throw new UnauthorizedException("Super admin passcode not configured");
+  }
+  const passcode = headerValue(headers, "x-super-passcode") ?? "";
+  if (!passcode || passcode.trim() !== configured.trim()) {
+    throw new UnauthorizedException("Invalid super admin passcode");
+  }
+}

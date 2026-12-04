@@ -23,7 +23,7 @@ import {
 } from "../common/payloads";
 import { AddOrderItemSchema, CreateOrderSchema } from "@vanta/shared";
 import { parseBody } from "../common/validate";
-import { requireOrgFromHeaders, requireUserFromHeaders } from "../common/org";
+import { requireOrgFromHeaders, requireSuperPasscode, requireUserFromHeaders } from "../common/org";
 
 @Controller("orders")
 export class OrdersController {
@@ -87,14 +87,32 @@ export class OrdersController {
     @Body() body: { orderType?: "DINE_IN" | "TAKEAWAY" }
   ) {
     const org = await requireOrgFromHeaders(this.prisma, headers);
-    await requireUserFromHeaders(this.prisma, headers, org.id);
-    const existing = await this.prisma.order.findFirst({ where: { id, orgId: org.id } });
+    const user = await requireUserFromHeaders(this.prisma, headers, org.id);
+    const existing = await this.prisma.order.findFirst({
+      where: { id, orgId: org.id },
+      include: { items: { select: { id: true } } }
+    });
     if (!existing) throw new NotFoundException("Order not found");
+    if (body.orderType && body.orderType !== existing.orderType && existing.items.length > 0) {
+      requireSuperPasscode(headers, { allowSuperAdmin: true, isSuperAdmin: user.isSuperAdmin });
+    }
 
     const order = await this.prisma.order.update({
       where: { id },
       data: { orderType: body.orderType }
     });
+
+    if (body.orderType && body.orderType !== existing.orderType) {
+      await this.audit.log({
+        orgId: org.id,
+        actorId: user.id,
+        action: "order.type.change",
+        entity: "Order",
+        entityId: order.id,
+        before: { orderType: existing.orderType },
+        after: { orderType: order.orderType }
+      });
+    }
 
     await this.broadcastAll(org.id, order.id);
 
@@ -200,11 +218,18 @@ export class OrdersController {
     @Body() body: { qty?: number; status?: string; notes?: string | null }
   ) {
     const org = await requireOrgFromHeaders(this.prisma, headers);
-    await requireUserFromHeaders(this.prisma, headers, org.id);
+    const user = await requireUserFromHeaders(this.prisma, headers, org.id);
     const existing = await this.prisma.orderItem.findFirst({
       where: { id: itemId, orderId, orgId: org.id }
     });
     if (!existing) throw new NotFoundException("Item not found");
+
+    const isQtyDecrease = typeof body.qty === "number" && body.qty < existing.qty;
+    const isNotesChange = typeof body.notes !== "undefined" && body.notes !== existing.notes;
+    if (isQtyDecrease || isNotesChange) {
+      requireSuperPasscode(headers, { allowSuperAdmin: true, isSuperAdmin: user.isSuperAdmin });
+    }
+
     await this.prisma.orderItem.update({
       where: { id: itemId },
       data: {
@@ -213,6 +238,18 @@ export class OrdersController {
         notes: body.notes
       }
     });
+
+    if (isQtyDecrease || isNotesChange) {
+      await this.audit.log({
+        orgId: org.id,
+        actorId: user.id,
+        action: "item.update",
+        entity: "OrderItem",
+        entityId: itemId,
+        before: existing,
+        after: { qty: body.qty ?? existing.qty, notes: typeof body.notes === "undefined" ? existing.notes : body.notes }
+      });
+    }
 
     await this.broadcastAll(org.id, orderId);
     return { order: await getOrderPayload(this.prisma, orderId, org.id) };
@@ -225,7 +262,8 @@ export class OrdersController {
     @Param("itemId") itemId: string
   ) {
     const org = await requireOrgFromHeaders(this.prisma, headers);
-    await requireUserFromHeaders(this.prisma, headers, org.id);
+    const actor = await requireUserFromHeaders(this.prisma, headers, org.id);
+    requireSuperPasscode(headers, { allowSuperAdmin: true, isSuperAdmin: actor.isSuperAdmin });
     const order = await this.prisma.order.findFirst({ where: { id: orderId, orgId: org.id } });
     if (!order) throw new NotFoundException("Order not found");
     const before = await this.prisma.orderItem.findFirst({
@@ -235,16 +273,14 @@ export class OrdersController {
     await this.prisma.orderItemModifier.deleteMany({ where: { orderItemId: itemId, orgId: org.id } });
     await this.prisma.orderItem.delete({ where: { id: itemId } });
 
-    if (order?.waiterId && before) {
-      await this.audit.log({
-        orgId: org.id,
-        actorId: order.waiterId,
-        action: "item.void",
-        entity: "OrderItem",
-        entityId: itemId,
-        before
-      });
-    }
+    await this.audit.log({
+      orgId: org.id,
+      actorId: actor.id,
+      action: "item.void",
+      entity: "OrderItem",
+      entityId: itemId,
+      before
+    });
 
     await this.broadcastAll(org.id, orderId);
     return { order: await getOrderPayload(this.prisma, orderId, org.id) };
@@ -426,6 +462,7 @@ export class OrdersController {
   ) {
     const org = await requireOrgFromHeaders(this.prisma, headers);
     const actor = await requireUserFromHeaders(this.prisma, headers, org.id);
+    requireSuperPasscode(headers, { allowSuperAdmin: true, isSuperAdmin: actor.isSuperAdmin });
     const invoice = await this.prisma.invoice.findFirst({
       where: { orderId, orgId: org.id }
     });
